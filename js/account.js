@@ -26,7 +26,7 @@ import {
   dataRev, setDataRev, syncedRev, setSyncedRev, hasLocalData, loadLastSync, saveLastSync,
   deviceId, saveConflictBackup, pickActiveGame, pickEndlessSlot, mergeSaves, mergeSavesGone, HISTORY_MAX,
   loadWalletLog, mergeWalletLogs, unexplainedWalletDelta,
-  gameId, splitSnapshot, joinSnapshot, ACCOUNT_FIELDS, GAME_FIELDS,
+  gameId, splitSnapshot, splitAdminUpdates, joinSnapshot, ACCOUNT_FIELDS, GAME_FIELDS,
   grantCurrency, withGameScope, BEST_RESETS,
 } from './storage.js';
 
@@ -1594,12 +1594,18 @@ export async function adminSetUserData(uid, updates) {
     // Jedes Feld in SEINE Haelfte: kontoweite Felder (Guthaben, Einstellungen,
     // Tagesserie) gelten fuer alle Spiele, spieleigene nur fuer dieses. Ein
     // Sammel-Update auf den Alt-Knoten hoebe die Trennung sofort wieder auf.
-    const halves = splitSnapshot(updates);
-    const hasAcc = ACCOUNT_FIELDS.some((k) => updates[k] !== undefined);
-    const hasGame = GAME_FIELDS.some((k) => updates[k] !== undefined);
+    const { account, game, unknown } = splitAdminUpdates(updates);
+    const hasAcc = Object.keys(account).length > 0;
+    const hasGame = Object.keys(game).length > 0;
+    if (unknown.length) log('account', 'Admin: unbekannte Felder verworfen', { uid, unknown });
+    // Nichts zuordenbar: NICHT „gespeichert" melden — genau das verdeckte den Fehler.
+    if (!hasAcc && !hasGame) return { ok: false, err: 'generic' };
     const stamp = Date.now();
-    if (hasAcc) await fb.update(accountRef(fb, uid), { ...stripHead(halves.account), rev: stamp });
-    if (hasGame) await fb.update(gameRef(fb, uid), { ...stripHead(halves.game), rev: stamp });
+    // Die Pfade selbst sind die Mehrpfad-Schlüssel (mit „/") und dürfen NICHT durch
+    // safeKey — bereinigt werden nur die Werte.
+    const clean = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sanitizeForFirebase(v)]));
+    if (hasAcc) await fb.update(accountRef(fb, uid), { ...clean(account), rev: stamp });
+    if (hasGame) await fb.update(gameRef(fb, uid), { ...clean(game), rev: stamp });
     log('account', 'Admin: Nutzerdaten gesetzt', { uid, fields: Object.keys(updates).length, konto: hasAcc, spiel: hasGame });
     return { ok: true };
   } catch (e) { log('account', 'adminSetUserData fehlgeschlagen', e); return { ok: false, err: errKey(e) }; }
