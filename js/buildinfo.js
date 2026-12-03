@@ -1,8 +1,15 @@
 // Auto-generiert von build.js — nicht manuell bearbeiten!
-export const BUILD      = '4.17';
-export const BUILD_HASH = '0cf5fee';
+export const BUILD      = '4.18';
+export const BUILD_HASH = '3387947';
 
 export const CHANGELOG = [
+  {
+    "version": "4.18",
+    "date": "03.12.2026",
+    "changes": [
+      "- Behoben: Änderungen im Admin-Daten-Editor (z. B. Tages-Serie, letzter Spieltag, Guthaben) wurden nicht gespeichert, obwohl „Gespeichert“ erschien"
+    ]
+  },
   {
     "version": "4.17",
     "date": "21.11.2026",
