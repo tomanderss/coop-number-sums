@@ -901,6 +901,29 @@ export function splitSnapshot(snap = {}) {
   };
   return { account: pick(ACCOUNT_FIELDS), game: pick(GAME_FIELDS) };
 }
+// Admin-Daten-Editor: die Änderungen kommen als PFADE ('daily/currentStreak',
+// 'wallet/balance', 'stats/byDifficulty/…'). splitSnapshot sortiert nach
+// OBERSTEN Feldnamen und warf solche Pfade deshalb komplett weg — gespeichert
+// wurde nichts, gemeldet aber „gespeichert" (gemeldet: Tages-Serie und letzter
+// Spieltag ließen sich nicht ändern). Hier zählt der erste Pfad-Abschnitt.
+// Ein Datum in deutscher Schreibweise („3.12." / „03.12.2026") wird in die
+// gespeicherte Form JJJJ-MM-TT gebracht — sonst hielte die Serien-Prüfung es
+// für ungültig und setzte es still auf gestern.
+export function splitAdminUpdates(updates = {}, now = new Date()) {
+  const account = {}, game = {}, unknown = [];
+  for (const [path, raw] of Object.entries(updates)) {
+    let v = raw;
+    if (/Date$/.test(path) && typeof v === 'string') {
+      const m = v.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})?$/);
+      if (m) v = `${m[3] || now.getFullYear()}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    }
+    const top = String(path).split('/')[0];
+    if (ACCOUNT_FIELDS.includes(top)) account[path] = v;
+    else if (GAME_FIELDS.includes(top)) game[path] = v;
+    else unknown.push(path);
+  }
+  return { account, game, unknown };
+}
 // Die zwei Haelften wieder zu EINEM Snapshot zusammensetzen, wie ihn der Rest der
 // App erwartet. Die spieleigene Haelfte bestimmt `rev` (an ihr haengt die
 // Sync-Basislinie); fehlt eine Haelfte, bleiben ihre Felder schlicht weg.

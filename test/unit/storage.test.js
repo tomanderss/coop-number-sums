@@ -25,7 +25,7 @@ const {
   collectExportData, pickActiveGame, pickEndlessSlot, snapshotSolved, loadActiveGameBackup,
   loadActiveGameEndless, saveActiveGameEndless,
   loadWalletLog, mergeWalletLogs, unexplainedWalletDelta, dataRev,
-  splitSnapshot, joinSnapshot, ACCOUNT_FIELDS, GAME_FIELDS,
+  splitSnapshot, splitAdminUpdates, joinSnapshot, ACCOUNT_FIELDS, GAME_FIELDS,
   loadSaves, saveSaves, pruneSaves, mergeSaves, removeSave, loadSavesGone, mergeSavesGone,
 } = await import('../../js/storage.js');
 const { DEFAULT_SETTINGS } = await import('../../js/config.js');
@@ -1046,4 +1046,21 @@ describe('Bibliothek: erledigte Partien bleiben erledigt', () => {
     importFromFile(JSON.stringify({ saves: [spiel('x'), spiel('y')] }));
     assert.deepEqual(loadSaves().map(g => g.id), ['y']);
   });
+});
+
+test('splitAdminUpdates ordnet Admin-PFADE ihrer Hälfte zu (vorher ging alles verloren)', () => {
+  const r = splitAdminUpdates({
+    'daily/currentStreak': 171, 'daily/lastCompletedDate': '2026-12-03',
+    'wallet/balance': 500, 'stats/currentStreak': 9, 'quatsch/x': 1,
+  });
+  assert.deepEqual(r.account, { 'daily/currentStreak': 171, 'daily/lastCompletedDate': '2026-12-03', 'wallet/balance': 500 });
+  assert.deepEqual(r.game, { 'stats/currentStreak': 9 });
+  assert.deepEqual(r.unknown, ['quatsch/x']);
+});
+test('splitAdminUpdates macht aus deutschem Datum JJJJ-MM-TT', () => {
+  const now = new Date(2026, 11, 3);
+  assert.equal(splitAdminUpdates({ 'daily/lastCompletedDate': '3.12.' }, now).account['daily/lastCompletedDate'], '2026-12-03');
+  assert.equal(splitAdminUpdates({ 'daily/lastCompletedDate': '03.12.2026' }, now).account['daily/lastCompletedDate'], '2026-12-03');
+  assert.equal(splitAdminUpdates({ 'daily/lastCompletedDate': '2026-12-03' }, now).account['daily/lastCompletedDate'], '2026-12-03');
+  assert.equal(splitAdminUpdates({ 'daily/currentStreak': 5 }, now).account['daily/currentStreak'], 5);
 });
