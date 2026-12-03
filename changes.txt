@@ -1,1 +1,0 @@
-- Behoben: Änderungen im Admin-Daten-Editor (z. B. Tages-Serie, letzter Spieltag, Guthaben) wurden nicht gespeichert, obwohl „Gespeichert“ erschien
