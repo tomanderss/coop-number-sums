@@ -1,4 +1,4 @@
-const CACHE = 'coop-number-sums-v4.18';
+const CACHE = 'coop-number-sums-v4.19';
 const ASSETS = [
   './index.html',
   './privacy.html',

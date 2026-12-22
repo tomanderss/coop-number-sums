@@ -1,8 +1,15 @@
 // Auto-generiert von build.js — nicht manuell bearbeiten!
-export const BUILD      = '4.18';
-export const BUILD_HASH = '3387947';
+export const BUILD      = '4.19';
+export const BUILD_HASH = '9074a18';
 
 export const CHANGELOG = [
+  {
+    "version": "4.19",
+    "date": "22.12.2026",
+    "changes": [
+      "- Der Offline-Speicher anderer Apps auf derselben Adresse (Capkick) bleibt bei Updates unberührt"
+    ]
+  },
   {
     "version": "4.18",
     "date": "03.12.2026",
