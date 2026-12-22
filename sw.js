@@ -182,7 +182,8 @@ self.addEventListener('activate', (e) => {
     if (!shell) { try { await cache.add(SHELL); shell = await cache.match(SHELL); } catch (_) {} }
     if (shell) {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+      // Nur EIGENE alte Caches: unter derselben Adresse (tomanderss.github.io) liegen auch andere Apps (Capkick).
+      await Promise.all(keys.filter((k) => k.startsWith('coop-number-sums-') && k !== CACHE).map((k) => caches.delete(k)));
     }
     await self.clients.claim();
   })());

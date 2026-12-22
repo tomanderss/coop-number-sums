@@ -1,0 +1,1 @@
+- Der Offline-Speicher anderer Apps auf derselben Adresse (Capkick) bleibt bei Updates unberührt

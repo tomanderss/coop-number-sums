@@ -119,6 +119,79 @@
         ".validate": "!newData.exists() || newData.isString()"
       }
     },
+    "capkick": {
+      "rooms": {
+        "$code": {
+          ".read": "auth != null && $code.matches(/^[0-9]{6}$/)",
+          ".write": "auth != null && !newData.exists() && data.child('meta/host').val() === auth.uid && (!data.child('games').exists() || data.child('meta/at').val() < now - 86400000)",
+          "meta": {
+            ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && !data.exists() && newData.child('host').val() === auth.uid",
+            ".validate": "newData.hasChildren(['host', 'v', 'at', 'league', 'rule', 'turn', 'mind']) && newData.child('at').val() === now && newData.child('v').isNumber() && newData.child('league').isNumber() && newData.child('league').val() >= 1 && newData.child('rule').isString() && newData.child('rule').val().length <= 8 && newData.child('turn').isNumber() && newData.child('mind').isNumber()"
+          },
+          "seats": {
+            "$s": {
+              ".write": "auth != null && ($s === '0' || $s === '1') && (data.exists() ? data.child('uid').val() === auth.uid : ($s === '0' ? newData.parent().parent().child('meta/host').val() === auth.uid : (newData.parent().parent().child('meta').exists() && newData.parent().child('0/uid').val() !== auth.uid)))",
+              ".validate": "newData.child('uid').val() === auth.uid && newData.child('ready').isNumber() && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('team').isString() && newData.child('team').val().length <= 12 && newData.child('form').isString() && newData.child('form').val().length <= 12"
+            }
+          },
+          "on": {
+            "$s": {
+              ".write": "auth != null && data.parent().parent().child('seats').child($s).child('uid').val() === auth.uid",
+              ".validate": "newData.val() === true || newData.val() === now"
+            }
+          },
+          "games": {
+            "$k": {
+              "cfg": {
+                ".write": "auth != null && !data.exists() && $k.matches(/^[0-9]{1,4}$/) && (data.parent().parent().parent().child('seats/0/uid').val() === auth.uid || data.parent().parent().parent().child('seats/1/uid').val() === auth.uid)",
+                ".validate": "newData.child('k').val() + '' === $k && data.parent().parent().parent().child('seats/0/ready').val() >= newData.child('k').val() && data.parent().parent().parent().child('seats/1/ready').val() >= newData.child('k').val() && newData.child('t0').isString() && newData.child('t1').isString() && newData.child('f0').isString() && newData.child('f1').isString() && (newData.child('ko').val() === 0 || newData.child('ko').val() === 1)"
+              },
+              "log": {
+                "$n": {
+                  ".write": "auth != null && !data.exists() && data.parent().parent().child('cfg').exists() && !data.parent().parent().child('end').exists() && (data.parent().parent().parent().parent().child('seats/0/uid').val() === auth.uid || data.parent().parent().parent().parent().child('seats/1/uid').val() === auth.uid)",
+                  ".validate": "newData.child('n').isNumber() && newData.child('n').val() + '' === $n && (newData.child('n').val() === 0 || data.parent().child((newData.child('n').val() - 1) + '').exists()) && newData.child('k').isNumber() && (((newData.child('s').val() === 0 || newData.child('s').val() === 1) && (newData.child('id').val() === 0 || data.parent().parent().parent().parent().child('seats').child(newData.child('s').val() + '').child('uid').val() === auth.uid) && newData.child('x').isNumber() && newData.child('y').isNumber()) || (newData.child('s').val() === 2 && newData.child('a').val() === root.child('capkick/plans').child($code).child($k).child($n).child('0').val() && newData.child('b').val() === root.child('capkick/plans').child($code).child($k).child($n).child('1').val())) && newData.child('h').isString() && newData.child('h').val().length <= 40"
+                }
+              },
+              "end": {
+                ".write": "auth != null && !data.exists() && data.parent().child('cfg').exists() && (data.parent().parent().parent().child('seats/0/uid').val() === auth.uid || data.parent().parent().parent().child('seats/1/uid').val() === auth.uid)",
+                ".validate": "(newData.child('by').val() === 0 || newData.child('by').val() === 1) && (newData.child('why').val() === 'void' || (newData.child('why').val() === 'quit' && data.parent().parent().parent().child('seats').child(newData.child('by').val() + '').child('uid').val() === auth.uid) || (newData.child('why').val() === 'left' && data.parent().parent().parent().child('on').child(newData.child('by').val() + '').isNumber() && data.parent().parent().parent().child('on').child(newData.child('by').val() + '').val() < now - 58000))"
+              },
+              "done": {
+                "$n": {
+                  "$s": {
+                    ".write": "auth != null && !data.exists() && ($s === '0' || $s === '1') && (root.child('capkick/rooms').child($code).child('seats/0/uid').val() === auth.uid || root.child('capkick/rooms').child($code).child('seats/1/uid').val() === auth.uid)",
+                    ".validate": "newData.isNumber()"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "aim": {
+        "$code": {
+          "$s": {
+            ".read": "auth != null",
+            ".write": "auth != null && root.child('capkick/rooms').child($code).child('seats').child($s).child('uid').val() === auth.uid",
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          }
+        }
+      },
+      "plans": {
+        "$code": {
+          ".write": "auth != null && !newData.exists() && root.child('capkick/rooms').child($code).child('meta/host').val() === auth.uid && (!root.child('capkick/rooms').child($code).child('games').exists() || root.child('capkick/rooms').child($code).child('meta/at').val() < now - 86400000)",
+          "$k": {
+            "$n": {
+              "$s": {
+                ".read": "auth != null && (root.child('capkick/rooms').child($code).child('seats').child($s).child('uid').val() === auth.uid || (data.parent().child('0').exists() && data.parent().child('1').exists()))",
+                ".write": "auth != null && !data.exists() && ($s === '0' || $s === '1') && (root.child('capkick/rooms').child($code).child('seats').child($s).child('uid').val() === auth.uid || (newData.val() === '' && (root.child('capkick/rooms').child($code).child('seats/0/uid').val() === auth.uid || root.child('capkick/rooms').child($code).child('seats/1/uid').val() === auth.uid)))",
+                ".validate": "newData.isString() && newData.val().length <= 120 && root.child('capkick/rooms').child($code).child('games').child($k).child('cfg').exists()"
+              }
+            }
+          }
+        }
+      }
+    },
     "mc": {
       "rooms": {
         "$code": {

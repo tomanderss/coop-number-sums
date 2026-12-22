@@ -77,7 +77,7 @@ describe('database.rules.json: Teilbaum mc/ (Coop Math Cross)', () => {
 
   test('er spiegelt die Wurzel-Regeln exakt', () => {
     const erwartet = Object.fromEntries(
-      Object.entries(rules.rules).filter(([k]) => !k.startsWith('.') && k !== 'mc').map(([k, v]) => [k, spiegel(v)]),
+      Object.entries(rules.rules).filter(([k]) => !k.startsWith('.') && k !== 'mc' && k !== 'capkick').map(([k, v]) => [k, spiegel(v)]),
     );
     assert.deepEqual(rules.rules.mc, erwartet);
   });
@@ -88,4 +88,17 @@ describe('database.rules.json: Teilbaum mc/ (Coop Math Cross)', () => {
     assert.ok(!text.includes("root.child('users')"), 'mc/ darf die Rolle nicht aus der Wurzel lesen');
     assert.ok(text.includes("root.child('mc').child('users')"));
   });
+});
+
+// Capkick (eigenes Repo tomanderss/capkick) nutzt dasselbe Firebase-Projekt und damit diesen Regelsatz. Quelle ist
+// dort firebase/database.rules.json; hier liegt die Kopie, die veroeffentlicht wird. Sie gehoert nicht zu mc/.
+describe('database.rules.json: Teilbaum capkick/', () => {
+  const ck = rules.rules.capkick;
+  test('Raeume, Plaene und Zielen sind da, nichts ist pauschal offen', () => {
+    assert.deepEqual(Object.keys(ck), ['rooms', 'aim', 'plans']);
+    assert.ok(!('.read' in ck) && !('.write' in ck));
+    const walk = (v) => { for (const [k, x] of Object.entries(v)) if (typeof x === 'object') walk(x); else if (k !== '.validate') assert.match(String(x), /^auth != null/); };
+    walk(ck);
+  });
+  test('er steht nur an der Wurzel, nicht in mc/', () => assert.ok(!rules.rules.mc.capkick));
 });
