@@ -51,3 +51,9 @@ describe('sw.js Precache-Liste', () => {
     }
   });
 });
+
+test('sw.js loescht nur eigene Caches (andere Apps liegen unter derselben Adresse)', () => {
+  const src = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
+  assert.match(src, /const CACHE = 'coop-number-sums-v/);
+  assert.match(src, /k\.startsWith\('coop-number-sums-'\) && k !== CACHE/);
+});
