@@ -1,8 +1,15 @@
 // Auto-generiert von build.js — nicht manuell bearbeiten!
-export const BUILD      = '4.19';
-export const BUILD_HASH = '9074a18';
+export const BUILD      = '4.20';
+export const BUILD_HASH = '278a058';
 
 export const CHANGELOG = [
+  {
+    "version": "4.20",
+    "date": "29.12.2026",
+    "changes": [
+      "- Sieganimationen starten sofort: Leerlauf am Anfang entfernt (z. B. Glitch-Apokalypse, Hyperraum-Sprung, Origami-Kraniche, Raketenstart)"
+    ]
+  },
   {
     "version": "4.19",
     "date": "22.12.2026",
