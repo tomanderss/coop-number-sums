@@ -6143,10 +6143,10 @@ const PIECE_GENERATORS = {
     // ruckeln (k3), Datensplitter (k4) — am Ende schaltet sich der Röhren-
     // bildschirm zu einer Linie ab (::after).
     const out = []; let id = 0;
-    for (let i = 0; i < (perfect ? 34 : 24); i++) out.push({ id: id++, left: 0, top: R(0, 100), delay: R(0, 4.2), dur: R(0.45, 0.9), size: R(6, 46), dx: R(-14, 14), kind: 1 });
-    for (let i = 0; i < (perfect ? 60 : 40); i++) out.push({ id: id++, left: R(0, 100), top: R(0, 100), delay: R(0.2, 4.3), dur: R(0.5, 1.1), size: Math.round(R(2, 8)) * 6, hue: [320, 180, 90, 50, 260][i % 5], dx: R(-30, 30), kind: 2 });
-    [[350, -7], [180, 7], [null, 0]].forEach(([h, dx]) => out.push({ id: id++, shape: 'pixeltrophy', left: 50, top: 44, delay: 0.8, dur: 3.9, size: 150, ...(h == null ? {} : { hue: h }), dx, kind: 3 }));
-    for (let i = 0; i < (perfect ? 40 : 26); i++) { const a = R(0, Math.PI * 2), r = R(140, 460); out.push({ id: id++, left: 50, top: 44, dx: Math.cos(a) * r, dy: Math.sin(a) * r, delay: 1 + R(0, 3), dur: R(0.7, 1.2), size: Math.round(R(1, 3)) * 4, hue: [320, 180, 90][i % 3], kind: 4 }); }
+    for (let i = 0; i < (perfect ? 34 : 24); i++) out.push({ id: id++, left: 0, top: R(0, 100), delay: i < 6 ? i * 0.05 - 0.06 : R(0.2, 4.2), dur: R(0.45, 0.9), size: R(6, 46), dx: R(-14, 14), kind: 1 });
+    for (let i = 0; i < (perfect ? 60 : 40); i++) out.push({ id: id++, left: R(0, 100), top: R(0, 100), delay: i < 8 ? R(-0.15, 0.15) : R(0.2, 4.3), dur: R(0.5, 1.1), size: Math.round(R(2, 8)) * 6, hue: [320, 180, 90, 50, 260][i % 5], dx: R(-30, 30), kind: 2 });
+    [[350, -7], [180, 7], [null, 0]].forEach(([h, dx]) => out.push({ id: id++, shape: 'pixeltrophy', left: 50, top: 44, delay: -0.15, dur: 4.85, size: 150, ...(h == null ? {} : { hue: h }), dx, kind: 3 }));
+    for (let i = 0; i < (perfect ? 40 : 26); i++) { const a = R(0, Math.PI * 2), r = R(140, 460); out.push({ id: id++, left: 50, top: 44, dx: Math.cos(a) * r, dy: Math.sin(a) * r, delay: 0.2 + R(0, 3.8), dur: R(0.7, 1.2), size: Math.round(R(1, 3)) * 4, hue: [320, 180, 90][i % 3], kind: 4 }); }
     return out;
   },
   samurai(perfect) {
@@ -6246,6 +6246,25 @@ const WINFX_DURATION = {
   glitch: [5000, 5200], samurai: [5000, 5400], bigbang: [5600, 5800], elements: [5200, 5600],
   ragnarok: [5400, 5800], crystal: [5400, 5800],
 };
+// Leerlauf am Anfang je Effekt (ms), der übersprungen wird: gemessen die Zeit, in
+// der noch (fast) nichts zu sehen ist — Teilchen starten außerhalb des Bilds oder
+// blenden erst ein, der Ton läuft aber schon (Nutzerreport: „verzögerter Start“).
+const WINFX_LEAD = {
+  hyperjump: 600, origami: 500, grandfinale: 450, kaleido: 450, aurora: 350, atom: 250, ragnarok: 250,
+  coronation: 200, elements: 200, crystal: 150, clockwork: 150,
+  rocket: 900, balloons: 500, bubbles: 400, matrix: 350, fireworks: 300, petals: 300, shatter: 300,
+  galaxy: 300, feuertornado: 250, meteor: 200, snow: 200,
+};
+// Alle Animationen des Overlays (auch ::before/::after) gemeinsam vorspulen — so
+// bleiben die Akte untereinander synchron, anders als bei gekürzten Einzel-Delays.
+function skipWinFxLead(lead, seq) {
+  nextTick(() => {
+    const el = document.querySelector('.winfx');
+    if (!el || !el.getAnimations || state.winFx?.seq !== seq) return;
+    try { for (const a of el.getAnimations({ subtree: true })) a.currentTime = lead; }
+    catch (e) { log('error', 'Sieganimation: Vorspulen fehlgeschlagen', String(e)); }
+  });
+}
 function launchWinFx(perfect, forceId) {
   const id = forceId || resolveActiveEffect(state.settings.winEffect, state.inventory);
   const gen = PIECE_GENERATORS[id] || PIECE_GENERATORS[CONFETTI_ID];
@@ -6253,10 +6272,12 @@ function launchWinFx(perfect, forceId) {
   const [durNormal, durPerfect] = WINFX_DURATION[id] || [4200, 5600];
   state.winFx = { id, pieces: gen(!!perfect).map(p => markRaw(p)), seq: (state.winFx?.seq || 0) + 1 };
   const mySeq = state.winFx.seq;
+  const lead = WINFX_LEAD[id] || 0;
+  if (lead) skipWinFxLead(lead, mySeq);
   // Sound zur Animation: an den Effekt gekoppelt und mit dessen Stufe grandioser
   // (perfekte Siege eine Stufe höher). Läuft damit auch in der Shop-Vorschau.
   if (state.settings.sfxWin) Music.sfxWinFx(Math.min(6, (effectById(id)?.tier || 0) + (perfect ? 1 : 0)));
-  setTimeout(() => { if (state.winFx && state.winFx.seq === mySeq) state.winFx = null; }, perfect ? durPerfect : durNormal);
+  setTimeout(() => { if (state.winFx && state.winFx.seq === mySeq) state.winFx = null; }, (perfect ? durPerfect : durNormal) - lead);
 }
 // Stil-Bindung eines Partikels (nur einmal beim Erzeugen ausgewertet; die
 // eigentliche Bewegung machen CSS-Keyframes über transform/opacity).
