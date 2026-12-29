@@ -1,0 +1,1 @@
+- Sieganimationen starten sofort: Leerlauf am Anfang entfernt (z. B. Glitch-Apokalypse, Hyperraum-Sprung, Origami-Kraniche, Raketenstart)
